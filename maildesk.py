@@ -598,6 +598,8 @@ class RuleBrain:
         person = ""
         name = rec.get("from_name") or ""
         words = name.replace(".", " ").split()
+        if re.match(r"^(person|sender|recruiter)\s*\d+$", name.strip(), re.I):
+            name = ""
         if (2 <= len(words) <= 3 and re.match(r"^[A-Za-z][A-Za-z'\-]+$", words[0])
                 and not re.search(r"(career|recruit|team|hr|talent|notification|support|admin|"
                                   r"jobs|people|no-?reply|service|info|hello)", name, re.I)
