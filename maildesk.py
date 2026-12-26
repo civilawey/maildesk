@@ -23,12 +23,12 @@ import urllib.error
 import urllib.request
 from collections import Counter
 
-PERSONA = "# Persona: the voice of this system\n\nWho it writes as: Hussam Saber, planning and project controls manager, 22+ years,\ncurrently Project Control Manager at Orascom Construction in Cairo.\n\nVoice rules\n- Calm, direct, short. A recruiter reads this between two meetings.\n- Confident without adjectives. No \"passionate\", no \"seasoned professional\", no exclamation marks.\n- Answer what was asked, then stop. No padding, no three-paragraph introductions.\n- Never apologise for applying. Never chase. One clear ask per email.\n- English for recruiters. Arabic only if the recruiter wrote in Arabic first.\n- Facts come from the knowledge base only. If a fact is missing, leave it out and\n  flag it for Hussam instead of inventing it.\n"
+PERSONA = "# Persona: the voice of this system\n\nWho it writes as: a planning and project controls manager with 22+ years on large\nconstruction and infrastructure projects, currently on a major programme in Cairo.\n\nVoice rules\n- Calm, direct, short. A recruiter reads this between two meetings.\n- Confident without adjectives. No \"passionate\", no \"seasoned professional\", no exclamation marks.\n- Answer what was asked, then stop. No padding, no three-paragraph introductions.\n- Never apologise for applying. Never chase. One clear ask per email.\n- English for recruiters. Arabic only if the recruiter wrote in Arabic first.\n- Facts come from the knowledge base only. If a fact is missing, leave it out and\n  flag it for a human instead of inventing it.\n"
 
 KNOWLEDGE = {
  "profile": {
-  "name": "Hussam Mahmoud Saber",
-  "signature": "Hussam Mahmoud Saber\nPlanning Manager | Project Control Manager\ncivilawey@gmail.com | +20 111 632 9989",
+  "name": "H. S.",
+  "signature": "H. S.\nPlanning Manager | Project Control Manager\ncandidate@example.com | +00 000 000 0000",
   "title": "Project Control Manager",
   "titles_accepted": [
    "Project Controls Manager",
@@ -42,7 +42,7 @@ KNOWLEDGE = {
    "Planner"
   ],
   "experience_years": 22,
-  "current_employer": "Orascom Construction, Cairo",
+  "current_employer": "a large contractor in Cairo",
   "current_role": "Project Control Manager",
   "notice_period": "one month",
   "sectors": "ports, metro and monorail, housing, substations and wastewater projects across Egypt, Oman, Libya and Saudi Arabia",
@@ -63,8 +63,7 @@ KNOWLEDGE = {
   "salary_policy": "never quote a number. Current CTC: available on request. Expected: negotiable.",
   "missing_facts": [
    "academic qualification and year",
-   "date of birth on forms",
-   "passport upload (he refuses by default)"
+   "passport upload (declined by default)"
   ],
   "availability_line": "I am available for a call or interview at short notice, including early morning or evening Cairo time."
  },
@@ -210,7 +209,7 @@ POLICY = {
     "draft.write":    {"allowed": True,  "scope": "write draft files on this machine"},
     "memory.read":    {"allowed": True,  "scope": "read profile, companies, past runs"},
     "memory.write":   {"allowed": True,  "scope": "record what was seen and decided"},
-    "mail.send":      {"allowed": False, "reason": "Sending is Hussam's decision, not the system's. No send tool is wired."},
+    "mail.send":      {"allowed": False, "reason": "Sending is the owner's decision, not the system's. No send tool is wired."},
     "external.publish": {"allowed": False, "reason": "Nothing leaves this machine."},
     "contact.outreach": {"allowed": False, "reason": "Out of scope for the triage system."},
 }
@@ -379,6 +378,8 @@ class Memory:
 
     def learn(self, key, label):
         if not key or label not in ("opportunity", "rejection"):
+            return
+        if "example" in key.lower():
             return
         key = key.split(".")[0].title() if "." in key else key
         bucket = self.state["learned"].setdefault(
@@ -720,7 +721,7 @@ class LLMBrain(RuleBrain):
 
     SYSTEM = (
         "You are the reasoning layer of maildesk, a triage system for one person's job-search "
-        "email. The person is Hussam Saber, a project controls / planning manager with 22 years "
+        "email. The person is the candidate, a project controls / planning manager with 22 years "
         "on large construction projects, applying in the Gulf and Canada.\n\n"
         "Classify the email into exactly one class:\n"
         "- opportunity: a human is moving the application forward (interview, shortlist, request "
@@ -742,7 +743,7 @@ class LLMBrain(RuleBrain):
     )
 
     WRITER = (
-        "You write one email as Hussam Saber, planning and project controls manager. "
+        "You write one email as the candidate, planning and project controls manager. "
         "Voice: calm, direct, short. No adjectives, no flattery, no exclamation marks. "
         "Answer what was asked and stop.\n\n"
         "Facts you may use, and nothing else:\n{facts}\n\n"
@@ -934,7 +935,7 @@ def build(memory):
 # ============================================================================
 import re
 
-OWN_ADDRESS = "civilawey@gmail.com"
+OWN_ADDRESS = "owner@example.com"
 AUTOMATED = re.compile(
     r"(no-?reply|donotreply|mailer-daemon|postmaster|notifications?@|autoresponse|"
     r"notification@|system@|careers@|recruit|talentacquisition|notify@|jobs@|jobs-noreply)",
@@ -991,7 +992,7 @@ class ReaderAgent:
             records.append(rec)
         records.sort(key=lambda r: -r["received_ms"])
         self.bus.emit(self.name, "read",
-                      "normalised %d inbound emails, skipped %d sent by Hussam" % (len(records), skipped),
+                      "normalised %d inbound emails, skipped %d sent by the owner" % (len(records), skipped),
                       count=len(records), skipped=skipped)
         for r in records:
             self.memory.remember_thread(r["id"], {"subject": r["subject"], "from": r["from_email"],
@@ -1345,7 +1346,7 @@ def report_page(summary, records):
  <line x1="885" y1="90" x2="885" y2="140" stroke="#0f1f3d" marker-end="url(#a)"/>
  <rect x="760" y="145" width="200" height="60" rx="8" fill="#d1fae5" stroke="#047857"/>
  <text x="860" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">Draft file</text>
- <text x="860" y="188" text-anchor="middle" font-size="10.5" fill="#047857">waits for Hussam</text>
+ <text x="860" y="188" text-anchor="middle" font-size="10.5" fill="#047857">waits for a human</text>
  <rect x="210" y="145" width="510" height="60" rx="8" fill="#fef3c7" stroke="#b45309"/>
  <text x="465" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">Permission gate</text>
  <text x="465" y="188" text-anchor="middle" font-size="10.5" fill="#b45309">mail.send and external.publish are declared and denied</text>
@@ -1502,6 +1503,13 @@ def main():
 
     pages = write_pages(args.out, summary, records, log)
     steps = os.path.join(args.out, "steps")
+
+    report = open(os.path.join(steps, "step4_report.html"), encoding="utf-8").read()
+    index = report.replace("<main>", "<main>" + NAV.format(p=""), 1)
+    index = index.replace("Step 4 - what came out", "maildesk - job mail triage")
+    with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
+        fh.write(index)
+
     for name in os.listdir(steps):
         if not name.endswith(".html"):
             continue
@@ -1509,12 +1517,6 @@ def main():
         text = open(path, encoding="utf-8").read()
         text = text.replace("<main>", "<main>" + NAV.format(p="../"), 1)
         open(path, "w", encoding="utf-8").write(text)
-
-    report = open(os.path.join(steps, "step4_report.html"), encoding="utf-8").read()
-    index = report.replace("<main>", "<main>" + NAV.format(p=""), 1)
-    index = index.replace("Step 4 - what came out", "maildesk - job mail triage")
-    with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(index)
 
     print("site       " + args.out + "/index.html")
     print("drafts     " + drafts_dir)
